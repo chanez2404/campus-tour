@@ -19,7 +19,7 @@ export default function EditParcours() {
   const [uploadingVid, setUploadingVid] = useState(null)
 
   const [newEtape, setNewEtape] = useState({
-    titre: '', description: '', videoURL: '', gps: { lat: '', lng: '' }
+    titre: '', description: '', videoUrl: '', gps: { lat: '', lng: '' }
   })
   const [showEtapeForm, setShowEtapeForm] = useState(false)
 
@@ -97,9 +97,9 @@ export default function EditParcours() {
     try {
       const url = await uploadVideo(file)
       if (etapeId === 'new') {
-        setNewEtape(prev => ({ ...prev, videoURL: url }))
+        setNewEtape(prev => ({ ...prev, videoUrl: url }))
       } else {
-        await updateEtape(etapeId, { videoURL: url })
+        await updateEtape(etapeId, { videoUrl: url })
       }
       toast('success', 'Vidéo uploadée !')
     } catch {
@@ -114,7 +114,7 @@ export default function EditParcours() {
       const { data } = await api.post(`/parcours/${id}/etapes`, {
         titre: newEtape.titre,
         description: newEtape.description,
-        videoURL: newEtape.videoURL || '',
+        videoUrl: newEtape.videoUrl || '',
         ordre: etapes.length + 1,
         gps: {
           lat: parseFloat(newEtape.gps.lat) || 0,
@@ -122,7 +122,7 @@ export default function EditParcours() {
         }
       })
       setEtapes(prev => [...prev, data])
-      setNewEtape({ titre: '', description: '', videoURL: '', gps: { lat: '', lng: '' } })
+      setNewEtape({ titre: '', description: '', videoUrl: '', gps: { lat: '', lng: '' } })
       setShowEtapeForm(false)
       toast('success', 'Étape ajoutée !')
     } catch {
@@ -510,12 +510,12 @@ export default function EditParcours() {
                                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
                                     Vidéo
                                   </p>
-                                  {et.videoURL && (
+                                  {et.videoUrl && (
                                     <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg mb-1.5 text-xs text-gray-500">
                                       <span className="material-symbols-outlined text-sm"
                                         style={{ color: '#8B0000' }}>play_circle</span>
                                       <span className="flex-1 truncate">Vidéo ok ✅</span>
-                                      <button onClick={() => updateEtape(et._id, { videoURL: '' })}>
+                                      <button onClick={() => updateEtape(et._id, { videoUrl: '' })}>
                                         <span className="material-symbols-outlined text-sm text-gray-300 hover:text-red-500">
                                           close
                                         </span>
@@ -530,7 +530,7 @@ export default function EditParcours() {
                                           style={{ borderColor: '#8B0000', borderTopColor: 'transparent' }} />
                                       : <>
                                           <span className="material-symbols-outlined text-base">videocam</span>
-                                          <span>{et.videoURL ? 'Changer' : 'Uploader'}</span>
+                                          <span>{et.videoUrl ? 'Changer' : 'Uploader'}</span>
                                         </>
                                     }
                                   </label>
@@ -573,13 +573,13 @@ export default function EditParcours() {
                               value={newEtape.description}
                               onChange={e => setNewEtape(p => ({ ...p, description: e.target.value }))} />
 
-                            {newEtape.videoURL
+                            {newEtape.videoUrl
                               ? <div className="flex items-center gap-2 p-3 bg-green-50 rounded-xl text-sm text-green-700">
                                   <span className="material-symbols-outlined" style={{ color: '#8B0000' }}>
                                     play_circle
                                   </span>
                                   <span className="flex-1">Vidéo prête ✅</span>
-                                  <button onClick={() => setNewEtape(p => ({ ...p, videoURL: '' }))}>
+                                  <button onClick={() => setNewEtape(p => ({ ...p, videoUrl: '' }))}>
                                     <span className="material-symbols-outlined text-sm text-gray-400 hover:text-red-500">
                                       close
                                     </span>
