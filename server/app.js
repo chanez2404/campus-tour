@@ -17,6 +17,20 @@ app.use(cors({
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 
+
+
+// Routes : 
+
+app.use("/api/auth", require("./routes/auth.routes"))
+
+app.use("/api/parcours", require('./routes/parcours.routes'))
+
+app.use("/api/parcours/:parcoursId/etapes", require('./routes/etapes.routes'))
+
+app.use('/api/parcours/:parcoursId/quiz', require("./routes/quiz.routes"))
+
+app.use('/api/upload', require('./routes/upload.routes'))
+
 app.get('/', (req, res) => {
   res.json({message : 'Home'})
 })

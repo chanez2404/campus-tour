@@ -1,7 +1,7 @@
 const mongoose = require("mongoose"); 
 
 const questionSchema = new mongoose.Schema({
-    text : {type : String , required : true}, 
+    texte : {type : String , required : true}, 
     reponses: [{type : String , required : true}], 
     bonneReponse: {type : Number , required : true}
 })
