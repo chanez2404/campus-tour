@@ -13,6 +13,10 @@ export default function StepVideo() {
   const [etapeIndex, setEtapeIndex] = useState(0)
   const [muted, setMuted] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [isLandscape, setIsLandscape] = useState(false)
+  const [isPhoneLandscape, setIsPhoneLandscape] = useState(false)
+  const [showControls, setShowControls] = useState(true)
+  const [paused, setPaused] = useState(false)
 
   const { etapeSuivante, etapePrecedente, progressPercent } = useProgress(
     id, parcours?.etapes?.length || 0
@@ -21,6 +25,17 @@ export default function StepVideo() {
   useEffect(() => {
     fetchData()
   }, [id, etapeId])
+  useEffect(() => {
+      function checkOrientation() {
+        setIsPhoneLandscape(window.innerWidth > window.innerHeight)
+      }
+
+      checkOrientation()
+
+      window.addEventListener('resize', checkOrientation)
+
+      return () => window.removeEventListener('resize', checkOrientation)
+    }, [])
 
   async function fetchData() {
     try {
@@ -71,22 +86,47 @@ export default function StepVideo() {
   )
 
   const progress = parcours ? ((etapeIndex + 1) / parcours.etapes.length) * 100 : 0
+  function handleScreenTap() {
+  setShowControls(true)
 
+  setTimeout(() => {
+    setShowControls(false)
+  }, 2000)
+  }
+  function togglePlayPause(e) {
+  e.stopPropagation()
+
+  if (!videoRef.current) return
+
+  if (paused) {
+    videoRef.current.play()
+  } else {
+    videoRef.current.pause()
+  }
+
+  setPaused(!paused)
+}
   return (
-    <div className="bg-black h-screen w-screen overflow-hidden relative text-white">
+    <div
+      onClick={handleScreenTap}
+      className="bg-black h-screen w-screen overflow-hidden relative text-white">
 
       {/* video / image background */}
       <div className="absolute inset-0 z-0">
         {etape.videoUrl ? (
-          <video
-            ref={videoRef}
-            src={etape.videoUrl}
-            className="w-full h-full object-cover"
-            autoPlay
-            loop
-            muted={muted}
-            playsInline
-          />
+         <video
+              ref={videoRef}
+              src={etape.videoUrl}
+              className={`w-full h-full ${isLandscape ? 'object-contain' : 'object-cover'}`}
+              autoPlay
+              loop
+              muted={muted}
+              playsInline
+              onLoadedMetadata={(e) => {
+                const video = e.target
+                setIsLandscape(video.videoWidth > video.videoHeight)
+              }}
+            />
         ) : (
           <div className="w-full h-full bg-gray-900 flex items-center justify-center">
             <span className="material-symbols-outlined text-8xl text-gray-600">
@@ -95,6 +135,12 @@ export default function StepVideo() {
           </div>
         )}
       </div>
+      {showControls && isLandscape && !isPhoneLandscape && (
+        <div className="fixed top-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-black/60 border border-white/10 text-white text-xs flex items-center gap-2 backdrop-blur-sm">
+          <span className="material-symbols-outlined text-base">screen_rotation</span>
+          Tournez votre téléphone pour une meilleure expérience
+        </div>
+      )}
 
       {/* gradient top */}
       <div className="absolute inset-0 z-10 pointer-events-none"
@@ -105,36 +151,56 @@ export default function StepVideo() {
         style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 50%)' }} />
 
       {/* top controls */}
-      <div className="fixed top-0 left-0 right-0 z-20 px-5 pt-10">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => navigate(`/parcours/${id}`)}
-            className="w-12 h-12 flex items-center justify-center rounded-full transition-all active:scale-90"
-            style={{ backgroundColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}
-          >
-            <span className="material-symbols-outlined text-white">arrow_back</span>
-          </button>
+      
+     {/* top controls */}
+{showControls && (
+  <div className="fixed top-0 left-0 right-0 z-20 px-5 pt-10">
+    <div className="flex items-center justify-between">
+      <button
+        onClick={(e) => {
+          e.stopPropagation()
+          navigate(`/parcours/${id}`)
+        }}
+        className="w-12 h-12 flex items-center justify-center rounded-full transition-all active:scale-90"
+        style={{ backgroundColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}
+      >
+        <span className="material-symbols-outlined text-white">arrow_back</span>
+      </button>
 
-          <div className="flex items-center gap-2">
-            <span className="text-white/70 text-sm">
-              {etapeIndex + 1} / {parcours?.etapes?.length}
-            </span>
-          </div>
+      <div className="flex items-center gap-2">
+        <span className="text-white/70 text-sm mr-2">
+          {etapeIndex + 1} / {parcours?.etapes?.length}
+        </span>
 
-          <button
-            onClick={() => setMuted(!muted)}
-            className="w-12 h-12 flex items-center justify-center rounded-full transition-all active:scale-90"
-            style={{ backgroundColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}
-          >
-            <span className="material-symbols-outlined text-white">
-              {muted ? 'volume_off' : 'volume_up'}
-            </span>
-          </button>
-        </div>
+        <button
+          onClick={togglePlayPause}
+          className="w-12 h-12 flex items-center justify-center rounded-full transition-all active:scale-90"
+          style={{ backgroundColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}
+        >
+          <span className="material-symbols-outlined text-white">
+            {paused ? 'play_arrow' : 'pause'}
+          </span>
+        </button>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            setMuted(!muted)
+          }}
+          className="w-12 h-12 flex items-center justify-center rounded-full transition-all active:scale-90"
+          style={{ backgroundColor: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}
+        >
+          <span className="material-symbols-outlined text-white">
+            {muted ? 'volume_off' : 'volume_up'}
+          </span>
+        </button>
       </div>
+    </div>
+  </div>
+)}
 
       {/* sous-titre */}
-      {etape.description && (
+      {showControls && etape.description && (
         <div className="fixed z-20 left-0 right-0 px-10 text-center pointer-events-none"
           style={{ bottom: '220px' }}>
           <p className="inline-block px-4 py-2 rounded-xl text-white text-sm border border-white/10"
@@ -145,6 +211,7 @@ export default function StepVideo() {
       )}
 
       {/* bottom content */}
+      {showControls && (
       <div className="fixed bottom-0 left-0 right-0 z-20 px-5 pb-8 pt-24 space-y-5">
 
         {/* titre + desc */}
@@ -199,13 +266,17 @@ export default function StepVideo() {
           </div>
         </div>
       </div>
+      )}
 
       {/* progress bar */}
+      {showControls && (
       <div className="fixed bottom-0 left-0 right-0 z-30 h-1 bg-white/20">
         <div className="h-full transition-all duration-500"
           style={{ width: `${progress}%`, backgroundColor: '#8B0000' }} />
       </div>
+      )}
 
     </div>
+    
   )
 }

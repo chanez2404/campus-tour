@@ -10,6 +10,7 @@ export default function Quiz() {
   const [questionActuelle, setQuestionActuelle] = useState(0)
   const [phase, setPhase] = useState('quiz')
   const [reponseSelectionnee, setReponseSelectionnee] = useState(null)
+  const [langue, setLangue] = useState(null)
 
   useEffect(() => { getQuiz() }, [id])
 
@@ -35,7 +36,11 @@ export default function Quiz() {
         style={{ borderColor: '#8B0000', borderTopColor: 'transparent' }} />
     </div>
   )
-
+  if (quiz?.typeQuiz === "googleForm" && quiz.googleFormUrl) {
+    window.open(quiz.googleFormUrl, "_blank")
+    navigate(`/parcours/${id}/fin`)
+    return null
+  }
   if (!quiz || quiz.questions?.length === 0) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
       <span className="material-symbols-outlined text-5xl text-gray-300">quiz</span>
@@ -47,7 +52,24 @@ export default function Quiz() {
       </button>
     </div>
   )
+  if (!langue) return (
+  <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4 px-5">
+    <h1 className="text-2xl font-bold" style={{ color: '#8B0000' }}>
+      Choisir la langue du quiz
+    </h1>
 
+    <button onClick={() => setLangue('fr')}
+      className="w-full max-w-sm h-14 text-white rounded-2xl font-semibold"
+      style={{ backgroundColor: '#8B0000' }}>
+      Français
+    </button>
+
+    <button onClick={() => setLangue('en')}
+      className="w-full max-w-sm h-14 rounded-2xl font-semibold border border-gray-200 bg-white">
+      English
+    </button>
+  </div>
+)
   // résultats
   if (phase === 'resultat') {
     const bonnes = quiz.questions.filter((q, i) => reponses[i] === q.bonneReponse).length
@@ -95,10 +117,11 @@ export default function Quiz() {
                       {correct ? 'check_circle' : 'cancel'}
                     </span>
                     <div>
-                      <p className="text-sm font-medium">{q.texte}</p>
+                      <p className="text-sm font-medium">{q.texte?.[langue] || q.texte}</p>
+                      
                       {!correct && (
                         <p className="text-xs text-secondary mt-1">
-                          Bonne réponse : <span className="font-semibold text-green-600">{q.reponses[q.bonneReponse]}</span>
+                          Bonne réponse : <span className="font-semibold text-green-600">{(q.reponses?.[langue] || q.reponses)[q.bonneReponse]}</span>
                         </p>
                       )}
                     </div>
@@ -135,6 +158,8 @@ export default function Quiz() {
 
   // quiz
   const q = quiz.questions[questionActuelle]
+  const questionTexte = q.texte?.[langue] || q.texte
+const questionReponses = q.reponses?.[langue] || q.reponses
   const progress = ((questionActuelle + 1) / quiz.questions.length) * 100
 
   return (
@@ -172,12 +197,12 @@ export default function Quiz() {
           <p className="text-xs font-bold text-secondary uppercase tracking-wider mb-2">
             Question {questionActuelle + 1}
           </p>
-          <h3 className="text-xl font-bold text-on-surface leading-snug">{q.texte}</h3>
+          <h3 className="text-xl font-bold text-on-surface leading-snug">{questionTexte}</h3>
         </div>
 
         {/* réponses */}
         <div className="space-y-3">
-          {q.reponses.map((r, i) => {
+          {questionReponses.map((r, i) => {
             let bg = 'white'
             let border = 'transparent'
             let textColor = '#1c1b1b'

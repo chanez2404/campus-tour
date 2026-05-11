@@ -24,7 +24,7 @@ const getQuizParcours = async (req, res) => {
 
 const createQuiz = async (req, res) => {
     try{
-        const { questions } = req.body
+        const { questions, typeQuiz, googleFormUrl } = req.body
         const {parcoursId} = req.params
         const parcours = await Parcours.findById(parcoursId)
         if(!parcours){
@@ -38,10 +38,12 @@ const createQuiz = async (req, res) => {
             return res.status(400).json({message : "Quiz existe deja pour ce parcours"})
         }
 
-        const quiz = await Quiz.create({
-            parcours : parcoursId,
-            questions : questions || []
-        })
+       const quiz = await Quiz.create({
+            parcours: parcoursId,
+            typeQuiz: typeQuiz || "interne",
+            googleFormUrl: googleFormUrl || "",
+            questions: questions || []
+            })
         parcours.quiz = quiz._id
         await parcours.save() 
         res.status(201).json(quiz)
@@ -56,15 +58,29 @@ const createQuiz = async (req, res) => {
 
 
 const updateQuiz = async (req, res) => {
-    try{
-        const quiz = await Quiz.findOneAndUpdate({parcours : req.params.parcoursId}, req.body, {new : true})
-        if(!quiz){
-            return res.status(404).json({message : "Quiz non trouvé"})
-        }
-        res.status(200).json(quiz)
-    }catch(err){
-        res.status(500).json({message : "Erreur serveur"})
+  try {
+    const { typeQuiz, googleFormUrl, questions } = req.body
+
+    const updateData = {}
+
+    if (typeQuiz !== undefined) updateData.typeQuiz = typeQuiz
+    if (googleFormUrl !== undefined) updateData.googleFormUrl = googleFormUrl
+    if (questions !== undefined) updateData.questions = questions
+
+    const quiz = await Quiz.findOneAndUpdate(
+      { parcours: req.params.parcoursId },
+      updateData,
+      { new: true }
+    )
+
+    if (!quiz) {
+      return res.status(404).json({ message: "Quiz non trouvé" })
     }
+
+    res.status(200).json(quiz)
+  } catch (err) {
+    res.status(500).json({ message: "Erreur serveur" })
+  }
 }
 
 
@@ -98,7 +114,17 @@ const addQuestion = async (req, res) => {
             return res.status(404).json({message : "Quiz non trouvé"})
         }
 
-        quiz.questions.push({texte , reponses , bonneReponse})
+        quiz.questions.push({
+                texte: {
+                    fr: texte.fr || texte,
+                    en: texte.en || ""
+                },
+                reponses: {
+                    fr: reponses.fr || reponses,
+                    en: reponses.en || []
+                },
+                bonneReponse
+                })
 
         await quiz.save()
         res.status(201).json(quiz)

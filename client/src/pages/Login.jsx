@@ -35,7 +35,17 @@ const Login = () => {
   }
 
   return (
-    <div className="bg-surface-container-low min-h-screen flex items-center justify-center p-4 md:p-0">
+  <div className="relative bg-surface-container-low min-h-screen flex items-center justify-center p-4 md:p-0">
+
+    <button
+      type="button"
+      onClick={() => navigate('/')}
+      className="absolute top-5 left-5 z-50 flex items-center gap-2 px-2 py-1.5 rounded-xl bg-white shadow-sm border border-gray-100 text-sm font-medium hover:bg-gray-50"
+      style={{ color: '#8B0000' }}
+    >
+      <span className="material-symbols-outlined">arrow_back</span>
+      Retour à l’accueil
+    </button>
       <div className="flex flex-col md:flex-row w-full max-w-6xl min-h-[870px] bg-white rounded-[32px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-surface-container-highest">
 
         {/* Left Side: Branding */}
