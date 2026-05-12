@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Html5Qrcode } from 'html5-qrcode'
+import Navbar from '../components/Navbar'
 
 export default function QRScanner() {
   const navigate = useNavigate()
@@ -14,50 +15,99 @@ export default function QRScanner() {
 
     scanner.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 250, height: 250 } },
+      { fps: 10, qrbox: { width: 260, height: 260 } },
       (text) => {
-        // text = URL du parcours ou de l'étape
-        scanner.stop().then(() => {
+        scanner.stop().catch(() => {}).finally(() => {
           setScanning(false)
-          // on essaie de parser l'url scannée
           try {
             const url = new URL(text)
-            navigate(url.pathname)
+            const pathname = url.pathname
+            const etapeMatch = pathname.match(/\/parcours\/([^/]+)\/etape\/([^/]+)/)
+
+            if (etapeMatch) {
+              const parcoursId = etapeMatch[1]
+              const etapeId = etapeMatch[2]
+
+              fetch(`${import.meta.env.VITE_API_URL}/api/parcours/${parcoursId}`)
+                .then(r => r.json())
+                .then(data => {
+                  const idx = data.etapes?.findIndex(e => e._id === etapeId)
+
+                  // étape 1 toujours accessible
+                  if (idx === 0) {
+                    const etapesVisitees = JSON.parse(
+                      localStorage.getItem(`etapes_${parcoursId}`) || '[]'
+                    )
+                    if (!etapesVisitees.includes(data.etapes[0]._id)) {
+                      localStorage.setItem(
+                        `etapes_${parcoursId}`,
+                        JSON.stringify([...etapesVisitees, data.etapes[0]._id])
+                      )
+                    }
+                    setTimeout(() => navigate(pathname), 100)
+                    return
+                  }
+
+                  const etapesVisitees = JSON.parse(
+                    localStorage.getItem(`etapes_${parcoursId}`) || '[]'
+                  )
+                  const etapePrecedente = data.etapes[idx - 1]
+                  const precedenteVisitee = etapesVisitees.includes(etapePrecedente?._id)
+
+                  if (precedenteVisitee) {
+                    // marque cette étape comme visitée
+                    if (!etapesVisitees.includes(etapeId)) {
+                      localStorage.setItem(
+                        `etapes_${parcoursId}`,
+                        JSON.stringify([...etapesVisitees, etapeId])
+                      )
+                    }
+                    setTimeout(() => navigate(pathname), 100)
+                  } else {
+                    setTimeout(() => navigate(
+                      `/parcours/${parcoursId}/etape/${etapeId}/bloquee`
+                    ), 100)
+                  }
+                })
+                .catch(() => setTimeout(() => navigate(pathname), 100))
+            } else {
+              setTimeout(() => navigate(pathname), 100)
+            }
           } catch {
-            // si c'est pas une URL complète on navigue directement
-            navigate(text)
+            setTimeout(() => navigate(text), 100)
           }
         })
       },
-      () => {} // erreur de scan ignorée
-    ).catch(err => {
-      setErreur('Impossible d\'accéder à la caméra. Vérifiez les permissions.')
-      console.log(err)
+      () => {}
+    ).catch(() => {
+      setErreur("Impossible d'accéder à la caméra. Vérifiez les permissions.")
     })
 
     return () => {
-      scanner.isScanning && scanner.stop().catch(() => {})
+      if (scannerRef.current?.isScanning) {
+        scannerRef.current.stop().catch(() => {})
+      }
     }
   }, [])
 
   return (
-    <div className="min-h-screen bg-black flex flex-col">
+    <div className="bg-black min-h-screen overflow-hidden relative">
 
-      {/* header */}
-      <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-md border-b border-white/10">
-        <div className="flex items-center px-5 h-16 max-w-xl mx-auto w-full">
-          <button
-            onClick={() => navigate('/')}
-            className="p-2 rounded-full transition-colors"
-            style={{ color: 'white' }}
-          >
-            <span className="material-symbols-outlined">arrow_back</span>
-          </button>
-          <h1 className="font-semibold text-lg ml-3 text-white">Scanner QR</h1>
-        </div>
+      <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-5 h-16">
+        <button
+          onClick={() => navigate('/')}
+          className="w-10 h-10 flex items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
+          style={{ backgroundColor: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(8px)' }}
+        >
+          <span className="material-symbols-outlined">arrow_back</span>
+        </button>
+        <h1 className="font-semibold text-white tracking-tight">Campus Tour</h1>
+        <div className="w-10 h-10" />
       </header>
 
-      <div className="flex-1 flex flex-col items-center justify-center px-5 gap-8">
+      <div className="absolute inset-0 z-10 bg-black/50 pointer-events-none" />
+
+      <main className="relative z-20 h-screen flex flex-col items-center justify-center px-5 gap-8">
 
         {erreur ? (
           <div className="flex flex-col items-center gap-4 text-center">
@@ -67,7 +117,7 @@ export default function QRScanner() {
                 no_photography
               </span>
             </div>
-            <p className="text-white/80 text-sm max-w-xs">{erreur}</p>
+            <p className="text-white/70 text-sm max-w-xs">{erreur}</p>
             <button
               onClick={() => window.location.reload()}
               className="px-6 py-3 text-white rounded-xl font-medium text-sm"
@@ -78,79 +128,59 @@ export default function QRScanner() {
           </div>
         ) : (
           <>
-            {/* zone scanner */}
-            <div className="relative">
-              {/* cadre animé */}
-              <div className="absolute inset-0 z-10 pointer-events-none">
-                {/* coins */}
-                <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 rounded-tl-lg"
-                  style={{ borderColor: '#8B0000' }} />
-                <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 rounded-tr-lg"
-                  style={{ borderColor: '#8B0000' }} />
-                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 rounded-bl-lg"
-                  style={{ borderColor: '#8B0000' }} />
-                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 rounded-br-lg"
-                  style={{ borderColor: '#8B0000' }} />
+            <p className="text-white font-semibold text-lg text-center drop-shadow-lg">
+              Scannez un QR code pour commencer votre visite
+            </p>
 
-                {/* ligne de scan animée */}
-                <div className="absolute left-2 right-2 h-0.5 animate-bounce"
-                  style={{ backgroundColor: '#8B0000', top: '50%' }} />
-              </div>
-
-              <div id="qr-reader" className="w-72 h-72 rounded-2xl overflow-hidden" />
+            <div className="relative w-64 h-64">
+              <div className="absolute top-0 left-0 w-12 h-12 border-t-4 border-l-4 rounded-tl-2xl"
+                style={{ borderColor: '#8B0000', filter: 'drop-shadow(0 0 8px #8B0000)' }} />
+              <div className="absolute top-0 right-0 w-12 h-12 border-t-4 border-r-4 rounded-tr-2xl"
+                style={{ borderColor: '#8B0000', filter: 'drop-shadow(0 0 8px #8B0000)' }} />
+              <div className="absolute bottom-0 left-0 w-12 h-12 border-b-4 border-l-4 rounded-bl-2xl"
+                style={{ borderColor: '#8B0000', filter: 'drop-shadow(0 0 8px #8B0000)' }} />
+              <div className="absolute bottom-0 right-0 w-12 h-12 border-b-4 border-r-4 rounded-br-2xl"
+                style={{ borderColor: '#8B0000', filter: 'drop-shadow(0 0 8px #8B0000)' }} />
+              <div className="absolute left-0 right-0 h-0.5 opacity-80 animate-pulse"
+                style={{
+                  background: 'linear-gradient(to right, transparent, #8B0000, transparent)',
+                  top: '50%'
+                }} />
+              <div className="absolute inset-4 border border-white/20 rounded-xl" />
+              <div id="qr-reader" className="w-full h-full rounded-xl overflow-hidden" />
             </div>
 
-            <div className="text-center space-y-2">
-              <p className="text-white font-semibold">
-                Scannez un QR code
-              </p>
-              <p className="text-white/50 text-sm">
-                Pointez la caméra vers le QR code pour commencer votre visite
-              </p>
+            <div className="py-2 px-5 rounded-full border border-white/10"
+              style={{ backgroundColor: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(12px)' }}>
+              <span className="text-white/70 text-sm font-medium">
+                {scanning ? "Recherche d'un code..." : 'Code détecté !'}
+              </span>
+            </div>
+
+            <div className="absolute bottom-28 left-5 right-5">
+              <div className="rounded-2xl p-4 flex items-start gap-4 border border-white/20"
+                style={{ backgroundColor: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(12px)' }}>
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: '#ffdad4' }}>
+                  <span className="material-symbols-outlined" style={{ color: '#8B0000' }}>
+                    qr_code_2
+                  </span>
+                </div>
+                <div>
+                  <p className="font-semibold text-sm" style={{ color: '#8B0000' }}>
+                    Positionnez le code
+                  </p>
+                  <p className="text-secondary text-xs mt-0.5 leading-relaxed">
+                    Placez le QR code dans le cadre pour scanner automatiquement.
+                  </p>
+                </div>
+              </div>
             </div>
           </>
         )}
+      </main>
 
-      </div>
-
-      {/* bottom nav */}
-      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 h-20 bg-black/80 backdrop-blur-md border-t border-white/10 rounded-t-3xl">
-        <button
-          onClick={() => navigate('/')}
-          className="flex flex-col items-center gap-1 text-white/50 hover:text-white transition-colors active:scale-95"
-        >
-          <span className="material-symbols-outlined">home</span>
-          <span className="text-[11px]">Accueil</span>
-        </button>
-
-        <button
-          onClick={() => navigate('/carte')}
-          className="flex flex-col items-center gap-1 text-white/50 hover:text-white transition-colors active:scale-95"
-        >
-          <span className="material-symbols-outlined">map</span>
-          <span className="text-[11px]">Carte</span>
-        </button>
-
-        <button
-          className="flex flex-col items-center gap-1 active:scale-95"
-          style={{ color: '#8B0000' }}
-        >
-          <span className="material-symbols-outlined"
-            style={{ fontVariationSettings: "'FILL' 1" }}>
-            qr_code_scanner
-          </span>
-          <span className="text-[11px] font-bold">Scanner</span>
-        </button>
-
-        <button
-          onClick={() => navigate('/login')}
-          className="hidden md:flex flex-col items-center gap-1 text-white/50 hover:text-white transition-colors active:scale-95"
-        >
-          <span className="material-symbols-outlined">admin_panel_settings</span>
-          <span className="text-[11px]">Admin</span>
-        </button>
-      </nav>
-
+      <Navbar />
     </div>
   )
 }

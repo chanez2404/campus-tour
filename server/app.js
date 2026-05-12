@@ -31,6 +31,9 @@ app.use('/api/parcours/:parcoursId/quiz', require("./routes/quiz.routes"))
 
 app.use('/api/upload', require('./routes/upload.routes'))
 
+app.use('/api/qr' , require("./routes/qr.routes"))
+
+
 app.get('/', (req, res) => {
   res.json({message : 'Home'})
 })

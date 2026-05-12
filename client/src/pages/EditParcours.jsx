@@ -17,28 +17,25 @@ export default function EditParcours() {
   const [msg, setMsg] = useState(null)
   const [uploadingImg, setUploadingImg] = useState(false)
   const [uploadingVid, setUploadingVid] = useState(null)
+  const [qrData, setQrData] = useState({})
+  const [loadingQr, setLoadingQr] = useState(null)
+  const [quizType, setQuizType] = useState('interne')
+  const [googleFormUrl, setGoogleFormUrl] = useState('')
 
   const [newEtape, setNewEtape] = useState({
-    titre: '', description: '', videoUrl: '', gps: { lat: '', lng: '' }
+    titre: '', description: '', videoURL: '', gps: { lat: '', lng: '' }
   })
   const [showEtapeForm, setShowEtapeForm] = useState(false)
 
   const [newQuestion, setNewQuestion] = useState({
-  texte: { fr: '', en: '' },
-  reponses: {
-    fr: ['', '', '', ''],
-    en: ['', '', '', '']
-  },
-  bonneReponse: 0
-})
+    texte: { fr: '', en: '' },
+    reponses: { fr: ['', '', '', ''], en: ['', '', '', ''] },
+    bonneReponse: 0
+  })
   const [showQuestionForm, setShowQuestionForm] = useState(false)
-  const [quizType, setQuizType] = useState("interne")
-  const [googleFormUrl, setGoogleFormUrl] = useState("")
 
   useEffect(() => {
-    if (id && id !== 'nouveau') {
-      load()
-    }
+    if (id && id !== 'nouveau') load()
   }, [id])
 
   async function load() {
@@ -54,8 +51,8 @@ export default function EditParcours() {
       })
       setEtapes(data.etapes || [])
       setQuiz(data.quiz || null)
-      setQuizType(data.quiz?.typeQuiz || "interne")
-      setGoogleFormUrl(data.quiz?.googleFormUrl || "")
+      setQuizType(data.quiz?.typeQuiz || 'interne')
+      setGoogleFormUrl(data.quiz?.googleFormUrl || '')
     } catch {
       toast('error', 'Impossible de charger le parcours')
     }
@@ -106,9 +103,9 @@ export default function EditParcours() {
     try {
       const url = await uploadVideo(file)
       if (etapeId === 'new') {
-        setNewEtape(prev => ({ ...prev, videoUrl: url }))
+        setNewEtape(prev => ({ ...prev, videoURL: url }))
       } else {
-        await updateEtape(etapeId, { videoUrl: url })
+        await updateEtape(etapeId, { videoURL: url })
       }
       toast('success', 'Vidéo uploadée !')
     } catch {
@@ -117,13 +114,31 @@ export default function EditParcours() {
     setUploadingVid(null)
   }
 
+  async function getQR(etapeId) {
+    setLoadingQr(etapeId)
+    try {
+      const { data } = await api.get(`/qr/etape/${etapeId}?parcoursId=${id}`)
+      setQrData(prev => ({ ...prev, [etapeId]: data }))
+    } catch {
+      toast('error', 'Erreur génération QR code')
+    }
+    setLoadingQr(null)
+  }
+
+  function downloadQR(etapeId, titre) {
+    const link = document.createElement('a')
+    link.href = qrData[etapeId].qr
+    link.download = `qr-${titre}.png`
+    link.click()
+  }
+
   async function addEtape() {
     if (!newEtape.titre) return toast('error', 'Le titre est obligatoire')
     try {
       const { data } = await api.post(`/parcours/${id}/etapes`, {
         titre: newEtape.titre,
         description: newEtape.description,
-        videoUrl: newEtape.videoUrl || '',
+        videoURL: newEtape.videoURL || '',
         ordre: etapes.length + 1,
         gps: {
           lat: parseFloat(newEtape.gps.lat) || 0,
@@ -131,7 +146,7 @@ export default function EditParcours() {
         }
       })
       setEtapes(prev => [...prev, data])
-      setNewEtape({ titre: '', description: '', videoUrl: '', gps: { lat: '', lng: '' } })
+      setNewEtape({ titre: '', description: '', videoURL: '', gps: { lat: '', lng: '' } })
       setShowEtapeForm(false)
       toast('success', 'Étape ajoutée !')
     } catch {
@@ -160,62 +175,55 @@ export default function EditParcours() {
   }
 
   async function createQuiz() {
-  try {
-    const { data } = await api.post(`/parcours/${id}/quiz`, {
-      typeQuiz: quizType,
-      googleFormUrl,
-      questions: []
-    })
-    setQuiz(data)
-    toast('success', 'Quiz créé !')
-  } catch {
-    toast('error', 'Erreur création quiz')
+    try {
+      const { data } = await api.post(`/parcours/${id}/quiz`, {
+        typeQuiz: quizType,
+        googleFormUrl,
+        questions: []
+      })
+      setQuiz(data)
+      toast('success', 'Quiz créé !')
+    } catch {
+      toast('error', 'Erreur création quiz')
+    }
   }
-}
-async function updateQuizSettings() {
-  try {
-    const { data } = await api.put(`/parcours/${id}/quiz`, {
-      typeQuiz: quizType,
-      googleFormUrl
-    })
-    setQuiz(data)
-    toast('success', 'Paramètres du quiz sauvegardés !')
-  } catch {
-    toast('error', 'Erreur sauvegarde quiz')
+
+  async function updateQuizSettings() {
+    try {
+      const { data } = await api.put(`/parcours/${id}/quiz`, {
+        typeQuiz: quizType,
+        googleFormUrl
+      })
+      setQuiz(data)
+      toast('success', 'Paramètres sauvegardés !')
+    } catch {
+      toast('error', 'Erreur sauvegarde quiz')
+    }
   }
-}
 
- async function addQuestion() {
-  if (!newQuestion.texte.fr) return toast('error', 'La question en français est obligatoire')
-
-  try {
-    const { data } = await api.post(`/parcours/${id}/quiz/questions`, {
-      texte: {
-        fr: newQuestion.texte.fr,
-        en: newQuestion.texte.en
-      },
-      reponses: {
-        fr: newQuestion.reponses.fr.filter(r => r.trim() !== ''),
-        en: newQuestion.reponses.en.filter(r => r.trim() !== '')
-      },
-      bonneReponse: newQuestion.bonneReponse
-    })
-
-    setQuiz(data)
-    setNewQuestion({
-      texte: { fr: '', en: '' },
-      reponses: {
-        fr: ['', '', '', ''],
-        en: ['', '', '', '']
-      },
-      bonneReponse: 0
-    })
-    setShowQuestionForm(false)
-    toast('success', 'Question ajoutée !')
-  } catch {
-    toast('error', 'Erreur ajout question')
+  async function addQuestion() {
+    if (!newQuestion.texte.fr) return toast('error', 'La question en français est obligatoire')
+    try {
+      const { data } = await api.post(`/parcours/${id}/quiz/questions`, {
+        texte: { fr: newQuestion.texte.fr, en: newQuestion.texte.en },
+        reponses: {
+          fr: newQuestion.reponses.fr.filter(r => r.trim() !== ''),
+          en: newQuestion.reponses.en.filter(r => r.trim() !== '')
+        },
+        bonneReponse: newQuestion.bonneReponse
+      })
+      setQuiz(data)
+      setNewQuestion({
+        texte: { fr: '', en: '' },
+        reponses: { fr: ['', '', '', ''], en: ['', '', '', ''] },
+        bonneReponse: 0
+      })
+      setShowQuestionForm(false)
+      toast('success', 'Question ajoutée !')
+    } catch {
+      toast('error', 'Erreur ajout question')
+    }
   }
-}
 
   async function deleteQuestion(qId) {
     try {
@@ -299,7 +307,6 @@ async function updateQuizSettings() {
           </div>
         </header>
 
-        {/* toast */}
         {msg && (
           <div className={`mx-6 mt-4 px-4 py-3 rounded-xl text-sm font-medium ${
             msg.type === 'success'
@@ -321,18 +328,14 @@ async function updateQuizSettings() {
                 <h2 className="font-semibold text-lg">Informations</h2>
 
                 <div>
-                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-                    Titre
-                  </label>
+                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">Titre</label>
                   <input {...focus} className={inputCls} value={info.titre}
                     onChange={e => setInfo(p => ({ ...p, titre: e.target.value }))}
                     placeholder="Ex: Histoire & Patrimoine" />
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-                    Description
-                  </label>
+                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">Description</label>
                   <textarea {...focus} className={`${inputCls} resize-none`} rows={4}
                     value={info.description}
                     onChange={e => setInfo(p => ({ ...p, description: e.target.value }))}
@@ -340,9 +343,7 @@ async function updateQuizSettings() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-                    Image de couverture
-                  </label>
+                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">Image de couverture</label>
                   {info.image && (
                     <div className="relative h-40 rounded-xl overflow-hidden mb-3">
                       <img src={info.image} className="w-full h-full object-cover" alt="cover" />
@@ -359,25 +360,19 @@ async function updateQuizSettings() {
                           style={{ borderColor: '#8B0000', borderTopColor: 'transparent' }} />
                       : <>
                           <span className="material-symbols-outlined text-3xl">photo_camera</span>
-                          <span className="text-sm">
-                            {info.image ? "Changer l'image" : 'Uploader une image'}
-                          </span>
+                          <span className="text-sm">{info.image ? "Changer l'image" : 'Uploader une image'}</span>
                         </>
                     }
                   </label>
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-                    Durée
-                  </label>
+                  <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-2">Durée</label>
                   <div className="relative">
                     <input {...focus} className={inputCls} value={info.duree}
                       onChange={e => setInfo(p => ({ ...p, duree: e.target.value }))}
                       placeholder="Ex: 45 min" />
-                    <span className="material-symbols-outlined absolute right-3 top-3 text-gray-400">
-                      schedule
-                    </span>
+                    <span className="material-symbols-outlined absolute right-3 top-3 text-gray-400">schedule</span>
                   </div>
                 </div>
               </div>
@@ -398,36 +393,22 @@ async function updateQuizSettings() {
                 </div>
 
                 {isNew
-                  ? <p className="text-sm text-gray-400 text-center py-4">
-                      Sauvegardez d'abord pour créer un quiz
-                    </p>
+                  ? <p className="text-sm text-gray-400 text-center py-4">Sauvegardez d'abord pour créer un quiz</p>
                   : !quiz
                     ? <div className="space-y-3">
                         <div className="space-y-3 mb-4">
-                          <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block">
-                            Type de quiz
-                          </label>
-
-                          <select
-                            value={quizType}
-                            onChange={e => setQuizType(e.target.value)}
-                            className={inputCls}
-                          >
+                          <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block">Type de quiz</label>
+                          <select value={quizType} onChange={e => setQuizType(e.target.value)} className={inputCls}>
                             <option value="interne">Quiz interne QCM</option>
                             <option value="googleForm">Google Forms</option>
                           </select>
-
-                          {quizType === "googleForm" && (
-                            <input
-                              {...focus}
-                              className={inputCls}
+                          {quizType === 'googleForm' && (
+                            <input {...focus} className={inputCls}
                               placeholder="Lien Google Forms"
                               value={googleFormUrl}
-                              onChange={e => setGoogleFormUrl(e.target.value)}
-                            />
+                              onChange={e => setGoogleFormUrl(e.target.value)} />
                           )}
                         </div>
-
                         <button onClick={createQuiz}
                           className="w-full py-6 border-2 border-dashed border-gray-200 rounded-xl text-gray-400 hover:text-[#8B0000] hover:border-[#8B0000]/30 transition-all flex flex-col items-center gap-2">
                           <span className="material-symbols-outlined text-3xl">add_circle</span>
@@ -435,38 +416,28 @@ async function updateQuizSettings() {
                         </button>
                       </div>
                     : <div className="space-y-3">
-                      <div className="space-y-3 p-4 bg-gray-50 rounded-xl border border-gray-100">
-                      <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block">
-                        Type de quiz
-                      </label>
 
-                      <select
-                        value={quizType}
-                        onChange={e => setQuizType(e.target.value)}
-                        className={inputCls}
-                      >
-                        <option value="interne">Quiz interne QCM</option>
-                        <option value="googleForm">Google Forms</option>
-                      </select>
+                        {/* settings quiz */}
+                        <div className="space-y-3 p-4 bg-gray-50 rounded-xl border border-gray-100 mb-2">
+                          <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block">Type de quiz</label>
+                          <select value={quizType} onChange={e => setQuizType(e.target.value)} className={inputCls}>
+                            <option value="interne">Quiz interne QCM</option>
+                            <option value="googleForm">Google Forms</option>
+                          </select>
+                          {quizType === 'googleForm' && (
+                            <input {...focus} className={inputCls}
+                              placeholder="Lien Google Forms"
+                              value={googleFormUrl}
+                              onChange={e => setGoogleFormUrl(e.target.value)} />
+                          )}
+                          <button onClick={updateQuizSettings}
+                            className="w-full py-2.5 text-white rounded-xl text-sm font-medium hover:opacity-90"
+                            style={{ backgroundColor: '#8B0000' }}>
+                            Sauvegarder le type
+                          </button>
+                        </div>
 
-                      {quizType === "googleForm" && (
-                        <input
-                          {...focus}
-                          className={inputCls}
-                          placeholder="Lien Google Forms"
-                          value={googleFormUrl}
-                          onChange={e => setGoogleFormUrl(e.target.value)}
-                        />
-                      )}
-
-                      <button
-                        onClick={updateQuizSettings}
-                        className="w-full py-2.5 text-white rounded-xl text-sm font-medium hover:opacity-90"
-                        style={{ backgroundColor: '#8B0000' }}
-                      >
-                        Sauvegarder le type de quiz
-                      </button>
-                    </div>
+                        {/* questions */}
                         {quiz.questions?.map((q, i) => (
                           <div key={q._id} className="p-4 bg-gray-50 rounded-xl border border-gray-100 group">
                             <div className="flex justify-between mb-2">
@@ -476,9 +447,9 @@ async function updateQuizSettings() {
                                 <span className="material-symbols-outlined text-sm">delete</span>
                               </button>
                             </div>
-                            <p className="text-sm font-medium mb-1">{q.texte?.fr || q.texte}</p>
-<p className="text-xs text-gray-400 mb-3">{q.texte?.en}</p>
-                            <div className="space-y-1.5">
+                            <p className="text-sm font-medium">{q.texte?.fr || q.texte}</p>
+                            {q.texte?.en && <p className="text-xs text-gray-400 mb-2">{q.texte.en}</p>}
+                            <div className="space-y-1.5 mt-2">
                               {(q.reponses?.fr || q.reponses || []).map((r, j) => (
                                 <div key={j}
                                   className="flex items-center gap-2 px-3 py-1.5 bg-white rounded-lg border text-sm"
@@ -498,104 +469,76 @@ async function updateQuizSettings() {
                         ))}
 
                         {showQuestionForm
-  ? <div className="p-4 border-2 border-dashed rounded-xl space-y-3"
-      style={{ borderColor: '#8B0000' }}>
-      <p className="text-sm font-semibold">Nouvelle question</p>
+                          ? <div className="p-4 border-2 border-dashed rounded-xl space-y-3"
+                              style={{ borderColor: '#8B0000' }}>
+                              <p className="text-sm font-semibold">Nouvelle question</p>
 
-      <input {...focus} className={inputCls}
-        placeholder="Question en français..."
-        value={newQuestion.texte.fr}
-        onChange={e => setNewQuestion(p => ({
-          ...p,
-          texte: { ...p.texte, fr: e.target.value }
-        }))}
-      />
+                              <input {...focus} className={inputCls}
+                                placeholder="Question en français..."
+                                value={newQuestion.texte.fr}
+                                onChange={e => setNewQuestion(p => ({ ...p, texte: { ...p.texte, fr: e.target.value } }))} />
 
-      <input {...focus} className={inputCls}
-        placeholder="Question en anglais..."
-        value={newQuestion.texte.en}
-        onChange={e => setNewQuestion(p => ({
-          ...p,
-          texte: { ...p.texte, en: e.target.value }
-        }))}
-      />
+                              <input {...focus} className={inputCls}
+                                placeholder="Question en anglais (optionnel)"
+                                value={newQuestion.texte.en}
+                                onChange={e => setNewQuestion(p => ({ ...p, texte: { ...p.texte, en: e.target.value } }))} />
 
-      <p className="text-xs font-bold text-gray-400 uppercase mt-3">Réponses en français</p>
+                              <p className="text-xs font-bold text-gray-400 uppercase">Réponses FR</p>
+                              <div className="space-y-2">
+                                {newQuestion.reponses.fr.map((r, i) => (
+                                  <div key={i} className="flex items-center gap-2">
+                                    <button onClick={() => setNewQuestion(p => ({ ...p, bonneReponse: i }))}>
+                                      <span className="material-symbols-outlined text-lg"
+                                        style={{
+                                          color: i === newQuestion.bonneReponse ? '#8B0000' : '#d1d5db',
+                                          fontVariationSettings: i === newQuestion.bonneReponse ? "'FILL' 1" : "'FILL' 0"
+                                        }}>
+                                        {i === newQuestion.bonneReponse ? 'check_circle' : 'radio_button_unchecked'}
+                                      </span>
+                                    </button>
+                                    <input {...focus}
+                                      className="flex-1 px-3 py-2 rounded-lg border border-gray-200 outline-none text-sm"
+                                      placeholder={`Réponse ${i + 1}`} value={r}
+                                      onChange={e => {
+                                        const arr = [...newQuestion.reponses.fr]
+                                        arr[i] = e.target.value
+                                        setNewQuestion(p => ({ ...p, reponses: { ...p.reponses, fr: arr } }))
+                                      }} />
+                                  </div>
+                                ))}
+                              </div>
 
-      <div className="space-y-2">
-        {newQuestion.reponses.fr.map((r, i) => (
-          <div key={`fr-${i}`} className="flex items-center gap-2">
-            <button type="button" onClick={() => setNewQuestion(p => ({ ...p, bonneReponse: i }))}>
-              <span className="material-symbols-outlined text-lg"
-                style={{
-                  color: i === newQuestion.bonneReponse ? '#8B0000' : '#d1d5db',
-                  fontVariationSettings: i === newQuestion.bonneReponse ? "'FILL' 1" : "'FILL' 0"
-                }}>
-                {i === newQuestion.bonneReponse ? 'check_circle' : 'radio_button_unchecked'}
-              </span>
-            </button>
+                              <p className="text-xs font-bold text-gray-400 uppercase">Réponses EN (optionnel)</p>
+                              <div className="space-y-2">
+                                {newQuestion.reponses.en.map((r, i) => (
+                                  <div key={i} className="flex items-center gap-2">
+                                    <span className="text-xs text-gray-400 w-4">{String.fromCharCode(65 + i)}</span>
+                                    <input {...focus}
+                                      className="flex-1 px-3 py-2 rounded-lg border border-gray-200 outline-none text-sm"
+                                      placeholder={`Answer ${i + 1}`} value={r}
+                                      onChange={e => {
+                                        const arr = [...newQuestion.reponses.en]
+                                        arr[i] = e.target.value
+                                        setNewQuestion(p => ({ ...p, reponses: { ...p.reponses, en: arr } }))
+                                      }} />
+                                  </div>
+                                ))}
+                              </div>
 
-            <input {...focus}
-              className="flex-1 px-3 py-2 rounded-lg border border-gray-200 outline-none text-sm"
-              placeholder={`Réponse FR ${i + 1}`}
-              value={r}
-              onChange={e => {
-                const arr = [...newQuestion.reponses.fr]
-                arr[i] = e.target.value
-                setNewQuestion(p => ({
-                  ...p,
-                  reponses: { ...p.reponses, fr: arr }
-                }))
-              }}
-            />
-          </div>
-        ))}
-      </div>
-
-      <p className="text-xs font-bold text-gray-400 uppercase mt-3">Réponses en anglais</p>
-
-      <div className="space-y-2">
-        {newQuestion.reponses.en.map((r, i) => (
-          <div key={`en-${i}`} className="flex items-center gap-2">
-            <div className="w-6 flex justify-center">
-              <span className="text-xs text-gray-400">{String.fromCharCode(65 + i)}</span>
-            </div>
-
-            <input {...focus}
-              className="flex-1 px-3 py-2 rounded-lg border border-gray-200 outline-none text-sm"
-              placeholder={`Réponse EN ${i + 1}`}
-              value={r}
-              onChange={e => {
-                const arr = [...newQuestion.reponses.en]
-                arr[i] = e.target.value
-                setNewQuestion(p => ({
-                  ...p,
-                  reponses: { ...p.reponses, en: arr }
-                }))
-              }}
-            />
-          </div>
-        ))}
-      </div>
-
-      <div className="flex gap-2 pt-1">
-        <button onClick={addQuestion}
-          className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium hover:opacity-90"
-          style={{ backgroundColor: '#8B0000' }}>
-          Ajouter
-        </button>
-        <button onClick={() => setShowQuestionForm(false)}
-          className="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm hover:bg-gray-200">
-          Annuler
-        </button>
-      </div>
-    </div>
-  : <button onClick={() => setShowQuestionForm(true)}
-      className="w-full py-4 border-2 border-dashed border-gray-100 rounded-xl text-gray-400 hover:text-[#8B0000] hover:border-[#8B0000]/20 transition-all flex items-center justify-center gap-2 text-sm">
-      <span className="material-symbols-outlined">add</span>
-      Ajouter une question
-    </button>
-}
+                              <div className="flex gap-2 pt-1">
+                                <button onClick={addQuestion}
+                                  className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium hover:opacity-90"
+                                  style={{ backgroundColor: '#8B0000' }}>Ajouter</button>
+                                <button onClick={() => setShowQuestionForm(false)}
+                                  className="flex-1 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-sm hover:bg-gray-200">Annuler</button>
+                              </div>
+                            </div>
+                          : <button onClick={() => setShowQuestionForm(true)}
+                              className="w-full py-4 border-2 border-dashed border-gray-100 rounded-xl text-gray-400 hover:text-[#8B0000] hover:border-[#8B0000]/20 transition-all flex items-center justify-center gap-2 text-sm">
+                              <span className="material-symbols-outlined">add</span>
+                              Ajouter une question
+                            </button>
+                        }
                       </div>
                 }
               </div>
@@ -615,23 +558,20 @@ async function updateQuizSettings() {
                 </div>
 
                 {isNew
-                  ? <p className="text-sm text-gray-400 text-center py-10">
-                      Sauvegardez d'abord pour ajouter des étapes
-                    </p>
+                  ? <p className="text-sm text-gray-400 text-center py-10">Sauvegardez d'abord pour ajouter des étapes</p>
                   : <div className="space-y-4">
                       {etapes.map((et, i) => (
                         <div key={et._id} className="flex gap-4">
                           <div className="flex flex-col items-center">
                             <div className="w-9 h-9 rounded-full text-white text-sm flex items-center justify-center font-bold flex-shrink-0"
-                              style={{ backgroundColor: '#8B0000' }}>
-                              {i + 1}
-                            </div>
+                              style={{ backgroundColor: '#8B0000' }}>{i + 1}</div>
                             {i < etapes.length - 1 && (
                               <div className="w-px flex-1 bg-gray-100 mt-1" style={{ minHeight: 24 }} />
                             )}
                           </div>
                           <div className="flex-1 pb-5">
                             <div className="p-5 border border-gray-100 rounded-2xl hover:shadow-sm transition-shadow">
+
                               <div className="flex items-center justify-between mb-4">
                                 <input
                                   defaultValue={et.titre}
@@ -650,26 +590,22 @@ async function updateQuizSettings() {
                                   updateEtape(et._id, { description: e.target.value })
                                   e.target.style.borderColor = '#f3f4f6'
                                 }}
-                                rows={2}
-                                placeholder="Description..."
+                                rows={2} placeholder="Description..."
                                 className="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-100 rounded-lg outline-none resize-none mb-4"
                                 onFocus={e => e.target.style.borderColor = '#8B0000'}
                               />
 
                               <div className="grid grid-cols-2 gap-3">
+
+                                {/* video */}
                                 <div>
-                                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
-                                    Vidéo
-                                  </p>
-                                  {et.videoUrl && (
+                                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Vidéo</p>
+                                  {et.videoURL && (
                                     <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg mb-1.5 text-xs text-gray-500">
-                                      <span className="material-symbols-outlined text-sm"
-                                        style={{ color: '#8B0000' }}>play_circle</span>
+                                      <span className="material-symbols-outlined text-sm" style={{ color: '#8B0000' }}>play_circle</span>
                                       <span className="flex-1 truncate">Vidéo ok ✅</span>
-                                      <button onClick={() => updateEtape(et._id, { videoUrl: '' })}>
-                                        <span className="material-symbols-outlined text-sm text-gray-300 hover:text-red-500">
-                                          close
-                                        </span>
+                                      <button onClick={() => updateEtape(et._id, { videoURL: '' })}>
+                                        <span className="material-symbols-outlined text-sm text-gray-300 hover:text-red-500">close</span>
                                       </button>
                                     </div>
                                   )}
@@ -681,16 +617,15 @@ async function updateQuizSettings() {
                                           style={{ borderColor: '#8B0000', borderTopColor: 'transparent' }} />
                                       : <>
                                           <span className="material-symbols-outlined text-base">videocam</span>
-                                          <span>{et.videoUrl ? 'Changer' : 'Uploader'}</span>
+                                          <span>{et.videoURL ? 'Changer' : 'Uploader'}</span>
                                         </>
                                     }
                                   </label>
                                 </div>
 
+                                {/* gps */}
                                 <div>
-                                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
-                                    GPS
-                                  </p>
+                                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">GPS</p>
                                   <div className="flex gap-2">
                                     <input type="number" placeholder="Lat"
                                       defaultValue={et.gps?.lat || ''}
@@ -706,6 +641,49 @@ async function updateQuizSettings() {
                                     />
                                   </div>
                                 </div>
+
+                                {/* QR Code */}
+                                <div className="col-span-2 mt-2 pt-3 border-t border-gray-100">
+                                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">QR Code</p>
+                                  {qrData[et._id] ? (
+                                    <div className="flex items-center gap-3">
+                                      <img src={qrData[et._id].qr} alt="QR"
+                                        className="w-16 h-16 rounded-lg border border-gray-100" />
+                                      <div className="flex flex-col gap-1.5">
+                                        <button
+                                          onClick={() => downloadQR(et._id, et.titre)}
+                                          className="flex items-center gap-1.5 px-3 py-1.5 text-white rounded-lg text-xs font-medium hover:opacity-90"
+                                          style={{ backgroundColor: '#8B0000' }}>
+                                          <span className="material-symbols-outlined text-sm">download</span>
+                                          Télécharger
+                                        </button>
+                                        <button
+                                          onClick={() => setQrData(prev => {
+                                            const copy = { ...prev }
+                                            delete copy[et._id]
+                                            return copy
+                                          })}
+                                          className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-500 rounded-lg text-xs hover:bg-gray-200">
+                                          <span className="material-symbols-outlined text-sm">close</span>
+                                          Fermer
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      onClick={() => getQR(et._id)}
+                                      disabled={loadingQr === et._id}
+                                      className="flex items-center gap-2 px-3 py-2 border border-dashed border-gray-200 rounded-lg text-gray-400 hover:border-[#8B0000] hover:text-[#8B0000] transition-colors text-xs">
+                                      {loadingQr === et._id
+                                        ? <div className="w-4 h-4 border-2 rounded-full animate-spin"
+                                            style={{ borderColor: '#8B0000', borderTopColor: 'transparent' }} />
+                                        : <span className="material-symbols-outlined text-base">qr_code</span>
+                                      }
+                                      <span>Générer le QR code</span>
+                                    </button>
+                                  )}
+                                </div>
+
                               </div>
                             </div>
                           </div>
@@ -724,16 +702,12 @@ async function updateQuizSettings() {
                               value={newEtape.description}
                               onChange={e => setNewEtape(p => ({ ...p, description: e.target.value }))} />
 
-                            {newEtape.videoUrl
+                            {newEtape.videoURL
                               ? <div className="flex items-center gap-2 p-3 bg-green-50 rounded-xl text-sm text-green-700">
-                                  <span className="material-symbols-outlined" style={{ color: '#8B0000' }}>
-                                    play_circle
-                                  </span>
+                                  <span className="material-symbols-outlined" style={{ color: '#8B0000' }}>play_circle</span>
                                   <span className="flex-1">Vidéo prête ✅</span>
-                                  <button onClick={() => setNewEtape(p => ({ ...p, videoUrl: '' }))}>
-                                    <span className="material-symbols-outlined text-sm text-gray-400 hover:text-red-500">
-                                      close
-                                    </span>
+                                  <button onClick={() => setNewEtape(p => ({ ...p, videoURL: '' }))}>
+                                    <span className="material-symbols-outlined text-sm text-gray-400 hover:text-red-500">close</span>
                                   </button>
                                 </div>
                               : <label className="flex items-center justify-center gap-2 py-3 border border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-[#8B0000] text-gray-400 hover:text-[#8B0000] transition-colors text-sm">
@@ -766,22 +740,16 @@ async function updateQuizSettings() {
                             <div className="flex gap-2 pt-1">
                               <button onClick={addEtape}
                                 className="flex-1 py-3 text-white rounded-xl text-sm font-medium hover:opacity-90"
-                                style={{ backgroundColor: '#8B0000' }}>
-                                Ajouter l'étape
-                              </button>
+                                style={{ backgroundColor: '#8B0000' }}>Ajouter l'étape</button>
                               <button onClick={() => setShowEtapeForm(false)}
-                                className="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm hover:bg-gray-200">
-                                Annuler
-                              </button>
+                                className="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm hover:bg-gray-200">Annuler</button>
                             </div>
                           </div>
                         : <button onClick={() => setShowEtapeForm(true)}
                             className="w-full py-8 border-2 border-dashed border-gray-100 rounded-2xl text-gray-400 hover:text-[#8B0000] hover:border-[#8B0000]/20 transition-all flex flex-col items-center gap-3">
                             <div className="w-11 h-11 rounded-full flex items-center justify-center"
                               style={{ backgroundColor: '#ffdad4' }}>
-                              <span className="material-symbols-outlined" style={{ color: '#8B0000' }}>
-                                add_location_alt
-                              </span>
+                              <span className="material-symbols-outlined" style={{ color: '#8B0000' }}>add_location_alt</span>
                             </div>
                             <div className="text-center">
                               <p className="font-medium text-sm">Ajouter une étape</p>

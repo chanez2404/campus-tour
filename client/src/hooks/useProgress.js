@@ -1,51 +1,86 @@
-import {useState , useEffect} from 'react'
+import { useState, useEffect } from 'react'
 
-const useProgress = (parcoursId, totalEtapes)=>{
-    const key = `progress_${parcoursId}`
+const useProgress = (parcoursId, totalEtapes) => {
+  const key = `progress_${parcoursId}`
+  const etapesKey = `etapes_${parcoursId}`
 
-    const [etapeActuelle , setEtapeActuelle] = useState(()=>{
-        const saved = localStorage.getItem(key)
-        return saved ? parseInt(saved) : 0
-    })
+  const [etapeActuelle, setEtapeActuelle] = useState(() => {
+    const saved = localStorage.getItem(key)
+    return saved ? parseInt(saved) : 0
+  })
 
-    const [termine, setTermine] = useState(false)
+  const [etapesCompletees, setEtapesCompletees] = useState(() => {
+    try {
+      const saved = localStorage.getItem(etapesKey)
+      return saved ? JSON.parse(saved) : []
+    } catch { return [] }
+  })
 
-    useEffect(()=>{
-        localStorage.setItem(key, etapeActuelle)
-        if (etapeActuelle >= totalEtapes - 1){
-            setTermine(true)
-        }
+  const [termine, setTermine] = useState(false)
 
-    }, [etapeActuelle, totalEtapes])
-
-
-    const etapeSuivante = ()=>{
-        if(etapeActuelle < totalEtapes - 1){
-            setEtapeActuelle(prev =>  prev + 1)
-        }
+  useEffect(() => {
+    localStorage.setItem(key, etapeActuelle)
+    if (totalEtapes > 0 && etapeActuelle >= totalEtapes) {
+      setTermine(true)
     }
-    const etapePrecedente = ()=>{
-        if(etapeActuelle > 0){
-            setEtapeActuelle(prev => prev - 1)
-        }
-    }
-    const resetProgress = ()=>{
-        localStorage.removeItem(key)
-        setEtapeActuelle(0)
-        setTermine(false)
-    }
+  }, [etapeActuelle, totalEtapes])
 
-    const progressPercentage = totalEtapes > 0 ? (etapeActuelle / totalEtapes) * 100 : 0 
+  useEffect(() => {
+    localStorage.setItem(etapesKey, JSON.stringify(etapesCompletees))
+  }, [etapesCompletees])
 
-    return {
-        etapeActuelle, 
-        termine,
-        progressPercentage, 
-        etapeSuivante, 
-        etapePrecedente,
-        resetProgress
+  function etapeSuivante() {
+    if (etapeActuelle < totalEtapes) {
+      setEtapeActuelle(prev => prev + 1)
     }
+  }
+
+  function etapePrecedente() {
+    if (etapeActuelle > 0) {
+      setEtapeActuelle(prev => prev - 1)
+    }
+  }
+
+  function marquerEtapeComplete(etapeId) {
+    if (!etapeId) return
+    if (!etapesCompletees.includes(etapeId)) {
+      setEtapesCompletees(prev => [...prev, etapeId])
+    }
+  }
+
+  function etapeEstComplete(etapeId) {
+    return etapesCompletees.includes(etapeId)
+  }
+
+  function etapeEstDebloquee(index) {
+    if (index === 0) return true
+    return etapeActuelle >= index
+  }
+
+  function resetProgress() {
+    localStorage.removeItem(key)
+    localStorage.removeItem(etapesKey)
+    setEtapeActuelle(0)
+    setEtapesCompletees([])
+    setTermine(false)
+  }
+
+  const progressPercent = totalEtapes > 0
+    ? Math.round((etapeActuelle / totalEtapes) * 100)
+    : 0
+
+  return {
+    etapeActuelle,
+    termine,
+    progressPercent,
+    etapesCompletees,
+    etapeSuivante,
+    etapePrecedente,
+    marquerEtapeComplete,
+    etapeEstComplete,
+    etapeEstDebloquee,
+    resetProgress
+  }
 }
-
 
 export default useProgress

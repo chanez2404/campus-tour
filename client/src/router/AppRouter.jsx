@@ -9,6 +9,7 @@ import QRScanner from '../pages/QRScanner'
 import FinParcours from '../pages/FinParcours'
 import Quiz from '../pages/Quiz'
 import Login from '../pages/Login'
+import EtapeBloquee from '../pages/EtapeBloque'
 import AdminDashboard from '../pages/AdminDashboard'
 import EditParcours from '../pages/EditParcours'
 import ProtectedRoute from './ProtectedRoute'
@@ -47,7 +48,10 @@ export default function AppRouter() {
         <Route path="/admin/parcours/:id" element={
           <ProtectedRoute><EditParcours /></ProtectedRoute>
         } />
+        <Route path="/parcours/:id/etape/:etapeId/bloquee" element={
+          <EtapeBloquee />} />
       </Routes>
+
     </BrowserRouter>
   )
 }

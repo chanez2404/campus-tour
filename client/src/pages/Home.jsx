@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useParcours from '../hooks/useParcours'
 import { useAuth } from '../context/AuthContext'
+import Navbar from '../components/Navbar'
 
 const Home = () => {
   const { parcours, loading, error } = useParcours()
@@ -155,62 +156,7 @@ const Home = () => {
       </main>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 h-20 bg-white/90 backdrop-blur-md border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] rounded-t-3xl">
-
-        {/* Accueil */}
-        <button
-          onClick={() => navigate('/')}
-          className="flex flex-col items-center justify-center transition-transform active:scale-95"
-          style={{ color: '#8B0000' }}
-        >
-          <span
-            className="material-symbols-outlined"
-            style={{ fontVariationSettings: "'FILL' 1" }}
-          >
-            home
-          </span>
-          <span className="text-[11px] font-medium">Accueil</span>
-        </button>
-
-        {/* Carte */}
-        <button
-          onClick={() => navigate('/carte')}
-          className="flex flex-col items-center justify-center text-gray-400 hover:text-[#8B0000] transition-all active:scale-95"
-        >
-          <span className="material-symbols-outlined">map</span>
-          <span className="text-[11px] font-medium">Carte</span>
-        </button>
-
-        {/* Scanner QR */}
-        <button
-          onClick={() => navigate('/scanner')}
-          className="flex flex-col items-center justify-center text-gray-400 hover:text-[#8B0000] transition-all active:scale-95"
-        >
-          <span className="material-symbols-outlined text-2xl">qr_code_scanner</span>
-          <span className="text-[11px] font-medium">Scanner</span>
-        </button>
-
-        {/* Profil - UNIQUEMENT SUR MOBILE */}
-        <button
-          onClick={() => navigate('/login')}
-          className="flex flex-col items-center justify-center text-gray-400 hover:text-[#8B0000] transition-all active:scale-95 md:hidden"
-        >
-          <span className="material-symbols-outlined">person</span>
-          <span className="text-[11px] font-medium">Profil</span>
-        </button>
-
-        {/* Dashboard Admin - UNIQUEMENT SUR PC ET SI CONNECTÉ */}
-        {user && (
-          <button
-  onClick={() => navigate('/admin')}
-  className="hidden md:flex flex-col items-center justify-center text-gray-400 hover:text-[#8B0000] transition-all active:scale-95"
->
-  <span className="material-symbols-outlined">dashboard</span>
-  <span className="text-[11px] font-medium">Admin</span>
-</button>
-        )}
-
-      </nav>
+      <Navbar />
     </div>
   )
 }

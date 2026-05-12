@@ -18,44 +18,73 @@ const ParcourDetail = () => {
   }, [id])
 
   const {
-    etapeActuelle,
+    etapesCompletees,
     progressPercent,
-    etapeSuivante
+    resetProgress
   } = useProgress(id, parcours?.etapes?.length || 0)
 
-  const getStatutEtape = (index) => {
-    if (index < etapeActuelle) return 'completed'
-    if (index === etapeActuelle) return 'active'
+  // statut basé sur etapesCompletees
+  const getStatutEtape = (etape, index) => {
+    if (etapesCompletees.includes(etape._id)) return 'completed'
+
+    // étape active = première étape non complétée
+    const premiereNonComplete = parcours?.etapes?.findIndex(
+      e => !etapesCompletees.includes(e._id)
+    )
+    if (index === premiereNonComplete) return 'active'
+
     return 'locked'
   }
 
   const handleContinuer = () => {
-    if (!parcours) return
-    if (etapeActuelle >= parcours.etapes.length) {
-      navigate(`/parcours/${id}/fin`)
-    } else {
-      navigate(`/parcours/${id}/etape/${parcours.etapes[etapeActuelle]._id}`)
-    }
+  if (!parcours) return
+
+  // trouve la dernière étape complétée
+  const derniereComplete = parcours.etapes
+    .filter(e => etapesCompletees.includes(e._id))
+    .pop() // dernière de la liste
+
+  // si aucune étape complétée → commence par la première
+  if (!derniereComplete) {
+    navigate(`/parcours/${id}/etape/${parcours.etapes[0]._id}`)
+    return
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div
-          className="w-10 h-10 border-4 rounded-full animate-spin"
-          style={{ borderColor: '#8B0000', borderTopColor: 'transparent' }}
-        />
-      </div>
-    )
+  // si toutes complétées → fin du parcours
+  if (premiereNonComplete === -1) {
+    navigate(`/parcours/${id}/fin`)
+    return
   }
 
-  if (error || !parcours) {
-    return (
-      <div className="flex items-center justify-center min-h-screen text-red-500">
-        Parcours introuvable ❌
-      </div>
-    )
-  }
+  // sinon → retourne sur la dernière étape visitée
+  navigate(`/parcours/${id}/etape/${derniereComplete._id}`)
+}
+
+  // combien d'étapes complétées
+  const nbCompletees = parcours?.etapes?.filter(
+    e => etapesCompletees.includes(e._id)
+  ).length || 0
+
+  const progressReel = parcours?.etapes?.length > 0
+    ? Math.round((nbCompletees / parcours.etapes.length) * 100)
+    : 0
+
+  if (loading) return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="w-10 h-10 border-4 rounded-full animate-spin"
+        style={{ borderColor: '#8B0000', borderTopColor: 'transparent' }} />
+    </div>
+  )
+
+  if (error || !parcours) return (
+    <div className="flex items-center justify-center min-h-screen text-red-500">
+      Parcours introuvable ❌
+    </div>
+  )
+
+  const premiereNonComplete = parcours.etapes.findIndex(
+    e => !etapesCompletees.includes(e._id)
+  )
 
   return (
     <div className="bg-background text-on-background min-h-screen pb-32">
@@ -76,19 +105,12 @@ const ParcourDetail = () => {
       {/* Hero Banner */}
       <section className="relative h-72 md:h-96 w-full overflow-hidden">
         {parcours.image ? (
-          <img
-            src={parcours.image}
-            alt={parcours.titre}
-            className="w-full h-full object-cover"
-          />
+          <img src={parcours.image} alt={parcours.titre}
+            className="w-full h-full object-cover" />
         ) : (
-          <div
-            className="w-full h-full flex items-center justify-center"
-            style={{ backgroundColor: '#8B0000' }}
-          >
-            <span className="material-symbols-outlined text-8xl text-white/30">
-              map
-            </span>
+          <div className="w-full h-full flex items-center justify-center"
+            style={{ backgroundColor: '#8B0000' }}>
+            <span className="material-symbols-outlined text-8xl text-white/30">map</span>
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
@@ -103,9 +125,7 @@ const ParcourDetail = () => {
 
         {/* Description */}
         <div className="bg-white rounded-xl p-6 shadow-sm mb-6">
-          <p className="text-secondary leading-relaxed">
-            {parcours.description}
-          </p>
+          <p className="text-secondary leading-relaxed">{parcours.description}</p>
           <div className="mt-4 flex items-center gap-4 text-sm text-on-surface-variant">
             <span className="flex items-center gap-1">
               <span className="material-symbols-outlined text-lg">schedule</span>
@@ -119,44 +139,41 @@ const ParcourDetail = () => {
         </div>
 
         {/* Progress */}
-        <div
-          className="rounded-xl p-6 shadow-md mb-6 text-white"
-          style={{ backgroundColor: '#610000' }}
-        >
+        <div className="rounded-xl p-6 shadow-md mb-6 text-white"
+          style={{ backgroundColor: '#610000' }}>
           <div className="flex justify-between items-center mb-4">
             <div>
               <p className="text-xs opacity-80 uppercase tracking-wider mb-1">
                 Progression actuelle
               </p>
               <h2 className="text-2xl font-bold">
-                Étape {etapeActuelle + 1} / {parcours.etapes?.length || 0}
+                {nbCompletees} / {parcours.etapes?.length || 0} étapes
               </h2>
             </div>
             <div className="w-12 h-12 rounded-full border-2 border-white/30 flex items-center justify-center font-bold text-sm">
-              {progressPercent}%
+              {progressReel}%
             </div>
           </div>
           <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden">
-            <div
-              className="bg-white h-full rounded-full transition-all duration-500"
-              style={{ width: `${progressPercent}%` }}
-            />
+            <div className="bg-white h-full rounded-full transition-all duration-500"
+              style={{ width: `${progressReel}%` }} />
           </div>
-          {parcours.etapes[etapeActuelle] && (
+          {premiereNonComplete !== -1 && parcours.etapes[premiereNonComplete] && (
             <p className="mt-3 text-sm opacity-90">
-              Prochaine étape : {parcours.etapes[etapeActuelle]?.titre}
+              Prochaine étape : {parcours.etapes[premiereNonComplete]?.titre}
             </p>
+          )}
+          {premiereNonComplete === -1 && (
+            <p className="mt-3 text-sm opacity-90">🎉 Toutes les étapes complétées !</p>
           )}
         </div>
 
         {/* Liste des étapes */}
         <div className="space-y-4 mb-6">
-          <h3 className="font-semibold text-xl text-on-surface">
-            Itinéraire détaillé
-          </h3>
+          <h3 className="font-semibold text-xl text-on-surface">Itinéraire détaillé</h3>
 
           {parcours.etapes?.map((etape, index) => {
-            const statut = getStatutEtape(index)
+            const statut = getStatutEtape(etape, index)
 
             return (
               <div key={etape._id} className="relative flex gap-4">
@@ -168,25 +185,19 @@ const ParcourDetail = () => {
                     style={{
                       backgroundColor:
                         statut === 'completed' ? '#8B0000' :
-                        statut === 'active' ? '#610000' :
-                        '#e5e2e1',
-                      color:
-                        statut === 'locked' ? '#5d5f5f' : 'white',
+                        statut === 'active' ? '#610000' : '#e5e2e1',
+                      color: statut === 'locked' ? '#5d5f5f' : 'white',
                       boxShadow: statut === 'active' ? '0 0 0 4px #ffdad4' : 'none'
                     }}
                   >
-                    <span
-                      className="material-symbols-outlined text-lg"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                    >
+                    <span className="material-symbols-outlined text-lg"
+                      style={{ fontVariationSettings: "'FILL' 1" }}>
                       {statut === 'completed' ? 'check' :
-                       statut === 'active' ? 'location_on' :
-                       'lock'}
+                       statut === 'active' ? 'location_on' : 'lock'}
                     </span>
                   </div>
                   {index < parcours.etapes.length - 1 && (
-                    <div
-                      className="w-0.5 flex-1 mt-1"
+                    <div className="w-0.5 flex-1 mt-1"
                       style={{
                         backgroundColor: statut === 'completed' ? '#8B0000' : '#e5e2e1',
                         opacity: 0.3,
@@ -198,13 +209,10 @@ const ParcourDetail = () => {
 
                 {/* Contenu étape */}
                 <div className="flex-1 pb-6">
-                  <div
-                    className="rounded-xl p-4 border transition-all"
+                  <div className="rounded-xl p-4 border transition-all"
                     style={{
-                      backgroundColor:
-                        statut === 'active' ? 'white' : '#f6f3f2',
-                      borderColor:
-                        statut === 'active' ? '#8B0000' : 'transparent',
+                      backgroundColor: statut === 'active' ? 'white' : '#f6f3f2',
+                      borderColor: statut === 'active' ? '#8B0000' : 'transparent',
                       borderWidth: statut === 'active' ? '2px' : '1px',
                       opacity: statut === 'locked' ? 0.6 : 1,
                       transform: statut === 'active' ? 'scale(1.02)' : 'scale(1)',
@@ -213,12 +221,8 @@ const ParcourDetail = () => {
                   >
                     <div className="flex justify-between items-start">
                       <div>
-                        <h4
-                          className="font-semibold text-base"
-                          style={{
-                            color: statut === 'active' ? '#8B0000' : '#1c1b1b'
-                          }}
-                        >
+                        <h4 className="font-semibold text-base"
+                          style={{ color: statut === 'active' ? '#8B0000' : '#1c1b1b' }}>
                           Étape {index + 1} : {etape.titre}
                         </h4>
                         <p className="text-sm text-secondary mt-1">
@@ -228,16 +232,13 @@ const ParcourDetail = () => {
                         </p>
                       </div>
                       {statut === 'active' && (
-                        <span
-                          className="text-[10px] font-bold uppercase px-2 py-0.5 rounded"
-                          style={{ backgroundColor: '#ffdad4', color: '#410000' }}
-                        >
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+                          style={{ backgroundColor: '#ffdad4', color: '#410000' }}>
                           En cours
                         </span>
                       )}
                     </div>
 
-                    {/* Image étape active */}
                     {statut === 'active' && etape.videoUrl && (
                       <div className="mt-3 w-full h-32 rounded-lg overflow-hidden bg-gray-100 flex items-center justify-center">
                         <span className="material-symbols-outlined text-4xl text-gray-300">
@@ -247,21 +248,9 @@ const ParcourDetail = () => {
                     )}
                   </div>
                 </div>
-
               </div>
             )
           })}
-
-          {/* Points de suspension */}
-          {parcours.etapes?.length > 3 && (
-            <div className="flex justify-center py-2">
-              <div className="flex flex-col items-center gap-1 opacity-30">
-                <div className="w-1.5 h-1.5 rounded-full bg-secondary" />
-                <div className="w-1.5 h-1.5 rounded-full bg-secondary" />
-                <div className="w-1.5 h-1.5 rounded-full bg-secondary" />
-              </div>
-            </div>
-          )}
         </div>
 
       </div>
@@ -275,9 +264,9 @@ const ParcourDetail = () => {
             style={{ backgroundColor: '#8B0000' }}
           >
             <span className="material-symbols-outlined">navigation</span>
-            {etapeActuelle >= (parcours.etapes?.length || 0)
+            {premiereNonComplete === -1
               ? 'Voir les résultats'
-              : etapeActuelle === 0
+              : nbCompletees === 0
               ? 'Commencer la visite'
               : 'Continuer la visite'
             }

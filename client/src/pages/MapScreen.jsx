@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import api from '../services/api'
+import Navbar from '../components/Navbar'
 
 // fix icone leaflet
 delete L.Icon.Default.prototype._getIconUrl
@@ -259,42 +260,7 @@ export default function MapScreen() {
         </div>
       )}
         {/* bottom nav */}
-<nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 h-20 bg-white/90 backdrop-blur-md border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] rounded-t-3xl">
-
-  <button
-    onClick={() => navigate('/')}
-    className="flex flex-col items-center gap-1 text-gray-400 hover:opacity-80 active:scale-95 transition-all"
-  >
-    <span className="material-symbols-outlined">home</span>
-    <span className="text-[11px] font-medium">Accueil</span>
-  </button>
-
-  <button
-    className="flex flex-col items-center gap-1 active:scale-95 transition-all"
-    style={{ color: '#8B0000' }}
-  >
-    <span className="material-symbols-outlined"
-      style={{ fontVariationSettings: "'FILL' 1" }}>map</span>
-    <span className="text-[11px] font-bold">Carte</span>
-  </button>
-
-  <button
-    onClick={() => navigate('/scanner')}
-    className="flex flex-col items-center gap-1 text-gray-400 hover:opacity-80 active:scale-95 transition-all"
-  >
-    <span className="material-symbols-outlined">qr_code_scanner</span>
-    <span className="text-[11px] font-medium">Scanner</span>
-  </button>
-
-  <button
-    onClick={() => navigate('/admin')}
-    className="hidden md:flex flex-col items-center gap-1 text-gray-400 hover:opacity-80 active:scale-95 transition-all"
-  >
-    <span className="material-symbols-outlined">admin_panel_settings</span>
-    <span className="text-[11px] font-medium">Admin</span>
-  </button>
-
-</nav>
+      <Navbar />
     </div>
   )
 }
