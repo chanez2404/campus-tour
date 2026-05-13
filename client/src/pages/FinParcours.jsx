@@ -117,7 +117,7 @@ export default function FinParcours() {
       Prêt pour le quiz ?
     </h3>
     <p className="text-secondary text-sm">
-      Testez vos connaissances sur ce parcours et obtenez votre score !
+      Testez vos connaissances sur ce parcours et obtenez votre score 
     </p>
   </div>
 )}

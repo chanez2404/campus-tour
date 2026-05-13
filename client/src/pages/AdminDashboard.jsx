@@ -168,7 +168,7 @@ export default function AdminDashboard() {
                           <span className="material-symbols-outlined text-sm">steps</span>
                           {p.etapes?.length || 0} étapes
                         </span>
-                        <span>{p.quiz ? '✅ Quiz' : '❌ Pas de quiz'}</span>
+                        <span>{p.quiz ? 'Quiz' : 'Pas de quiz'}</span>
                       </div>
                     </div>
 

@@ -76,13 +76,13 @@ const Home = () => {
 
           {error && (
             <div className="text-center py-20 text-red-500">
-              Erreur de chargement des parcours ❌
+              Erreur de chargement des parcours 
             </div>
           )}
 
           {!loading && !error && parcoursFiltres.length === 0 && (
             <div className="text-center py-20 text-secondary">
-              Aucun parcours trouvé 😕
+              Aucun parcours trouvé 
             </div>
           )}
 

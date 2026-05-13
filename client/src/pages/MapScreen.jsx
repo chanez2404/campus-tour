@@ -65,7 +65,7 @@ export default function MapScreen() {
       try {
         const { data } = await api.get(`/parcours/${id}`)
         setParcours(data)
-        // centre sur la première étape avec GPS
+        // la première étape avec GPS
         const premiere = data.etapes?.find(e => e.gps?.lat && e.gps?.lng)
         if (premiere) setCentrer([premiere.gps.lat, premiere.gps.lng])
       } catch(err) {

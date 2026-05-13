@@ -86,7 +86,7 @@ export default function EtapeBloquee() {
     ?.filter(e => etapesVisitees.includes(e._id))
     ?.pop()
 
-  // centre sur l'étape à débloquer (étape précédente)
+  // l'étape à débloquer
   const aGPS = etapePrecedente?.gps?.lat && etapePrecedente?.gps?.lng
   const centre = aGPS
     ? [etapePrecedente.gps.lat, etapePrecedente.gps.lng]
@@ -128,7 +128,7 @@ export default function EtapeBloquee() {
             </span>
           </div>
           <h2 className="text-xl font-bold text-on-surface mb-2">
-            Étape verrouillée 🔒
+            Étape verrouillée
           </h2>
           <p className="text-secondary text-sm leading-relaxed">
             Pour accéder à{' '}
@@ -191,7 +191,7 @@ export default function EtapeBloquee() {
                         {etapePrecedente.titre}
                       </p>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        👈 Allez ici et scannez le QR !
+                        Allez ici et scannez le QR !
                       </p>
                     </div>
                   </Popup>
@@ -228,6 +228,7 @@ export default function EtapeBloquee() {
           </div>
 
           {/* légende */}
+
           <div className="flex items-center gap-4 mt-3 text-xs text-secondary">
             <div className="flex items-center gap-1.5">
               <div className="w-3 h-3 rounded-full" style={{ backgroundColor: '#1a73e8' }} />
@@ -241,7 +242,7 @@ export default function EtapeBloquee() {
 
           {aGPS && (
             <p className="text-xs text-secondary mt-2 text-center">
-              📍 {etapePrecedente.gps.lat.toFixed(5)}, {etapePrecedente.gps.lng.toFixed(5)}
+              {etapePrecedente.gps.lat.toFixed(5)}, {etapePrecedente.gps.lng.toFixed(5)}
             </p>
           )}
         </div>

@@ -39,24 +39,24 @@ const ParcourDetail = () => {
   const handleContinuer = () => {
   if (!parcours) return
 
-  // trouve la dernière étape complétée
+  // trouve la derniere etape completee
   const derniereComplete = parcours.etapes
     .filter(e => etapesCompletees.includes(e._id))
     .pop() // dernière de la liste
 
-  // si aucune étape complétée → commence par la première
+  // si aucune etape complete  commence par la première
   if (!derniereComplete) {
     navigate(`/parcours/${id}/etape/${parcours.etapes[0]._id}`)
     return
   }
 
-  // si toutes complétées → fin du parcours
+  // si toutes complétées fin du parcours
   if (premiereNonComplete === -1) {
     navigate(`/parcours/${id}/fin`)
     return
   }
 
-  // sinon → retourne sur la dernière étape visitée
+  // sinon retourne sur la dernière étape visitée
   navigate(`/parcours/${id}/etape/${derniereComplete._id}`)
 }
 
@@ -78,7 +78,7 @@ const ParcourDetail = () => {
 
   if (error || !parcours) return (
     <div className="flex items-center justify-center min-h-screen text-red-500">
-      Parcours introuvable ❌
+      Parcours introuvable 
     </div>
   )
 

@@ -70,11 +70,11 @@ export default function EditParcours() {
     try {
       if (isNew) {
         const { data } = await api.post('/parcours/create-post', info)
-        toast('success', 'Parcours créé !')
+        toast('success', 'Parcours créé')
         navigate(`/admin/parcours/${data._id}`, { replace: true })
       } else {
         await api.put(`/parcours/update-post/${id}`, info)
-        toast('success', 'Sauvegardé !')
+        toast('success', 'Sauvegardé')
       }
     } catch {
       toast('error', 'Erreur lors de la sauvegarde')
@@ -89,9 +89,9 @@ export default function EditParcours() {
     try {
       const url = await uploadImage(file)
       setInfo(prev => ({ ...prev, image: url }))
-      toast('success', 'Image uploadée !')
+      toast('success', 'Image uploadée')
     } catch {
-      toast('error', "Erreur upload image")
+      toast('error', "Erreur dans l'upload de l'image")
     }
     setUploadingImg(false)
   }
@@ -107,9 +107,9 @@ export default function EditParcours() {
       } else {
         await updateEtape(etapeId, { videoURL: url })
       }
-      toast('success', 'Vidéo uploadée !')
+      toast('success', 'Vidéo uploadée')
     } catch {
-      toast('error', 'Erreur upload vidéo')
+      toast('error', 'Erreur dans l\'upload de la  vidéo')
     }
     setUploadingVid(null)
   }
@@ -120,7 +120,7 @@ export default function EditParcours() {
       const { data } = await api.get(`/qr/etape/${etapeId}?parcoursId=${id}`)
       setQrData(prev => ({ ...prev, [etapeId]: data }))
     } catch {
-      toast('error', 'Erreur génération QR code')
+      toast('error', 'Erreur dans la  génération  du QR code')
     }
     setLoadingQr(null)
   }
@@ -148,7 +148,7 @@ export default function EditParcours() {
       setEtapes(prev => [...prev, data])
       setNewEtape({ titre: '', description: '', videoURL: '', gps: { lat: '', lng: '' } })
       setShowEtapeForm(false)
-      toast('success', 'Étape ajoutée !')
+      toast('success', 'Étape ajoutée')
     } catch {
       toast('error', "Erreur ajout étape")
     }
@@ -159,7 +159,7 @@ export default function EditParcours() {
       await api.put(`/parcours/${id}/etapes/${etapeId}`, data)
       setEtapes(prev => prev.map(e => e._id === etapeId ? { ...e, ...data } : e))
     } catch {
-      toast('error', 'Erreur modification')
+      toast('error', 'Erreur dans la modification')
     }
   }
 
@@ -170,7 +170,7 @@ export default function EditParcours() {
       setEtapes(prev => prev.filter(e => e._id !== etapeId))
       toast('success', 'Étape supprimée')
     } catch {
-      toast('error', 'Erreur suppression')
+      toast('error', 'Erreur dans la suppression')
     }
   }
 
@@ -182,9 +182,9 @@ export default function EditParcours() {
         questions: []
       })
       setQuiz(data)
-      toast('success', 'Quiz créé !')
+      toast('success', 'Quiz créé')
     } catch {
-      toast('error', 'Erreur création quiz')
+      toast('error', 'Erreur dans la création  du quiz')
     }
   }
 
@@ -195,9 +195,9 @@ export default function EditParcours() {
         googleFormUrl
       })
       setQuiz(data)
-      toast('success', 'Paramètres sauvegardés !')
+      toast('success', 'Paramètres sauvegardés')
     } catch {
-      toast('error', 'Erreur sauvegarde quiz')
+      toast('error', 'Erreur dasn la sauvegarde  du quiz')
     }
   }
 
@@ -219,9 +219,9 @@ export default function EditParcours() {
         bonneReponse: 0
       })
       setShowQuestionForm(false)
-      toast('success', 'Question ajoutée !')
+      toast('success', 'Question ajoutée')
     } catch {
-      toast('error', 'Erreur ajout question')
+      toast('error', 'Erreur dans l\'ajout de la question')
     }
   }
 
@@ -230,7 +230,7 @@ export default function EditParcours() {
       const { data } = await api.delete(`/parcours/${id}/quiz/questions/${qId}`)
       setQuiz(data)
     } catch {
-      toast('error', 'Erreur suppression')
+      toast('error', 'Erreur dans la  suppression')
     }
   }
 
@@ -241,7 +241,7 @@ export default function EditParcours() {
       setQuiz(null)
       toast('success', 'Quiz supprimé')
     } catch {
-      toast('error', 'Erreur suppression quiz')
+      toast('error', 'Erreur dans la suppression du quiz')
     }
   }
 
@@ -603,7 +603,7 @@ export default function EditParcours() {
                                   {et.videoURL && (
                                     <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg mb-1.5 text-xs text-gray-500">
                                       <span className="material-symbols-outlined text-sm" style={{ color: '#8B0000' }}>play_circle</span>
-                                      <span className="flex-1 truncate">Vidéo ok ✅</span>
+                                      <span className="flex-1 truncate">Vidéo ✅</span>
                                       <button onClick={() => updateEtape(et._id, { videoURL: '' })}>
                                         <span className="material-symbols-outlined text-sm text-gray-300 hover:text-red-500">close</span>
                                       </button>
@@ -705,7 +705,7 @@ export default function EditParcours() {
                             {newEtape.videoURL
                               ? <div className="flex items-center gap-2 p-3 bg-green-50 rounded-xl text-sm text-green-700">
                                   <span className="material-symbols-outlined" style={{ color: '#8B0000' }}>play_circle</span>
-                                  <span className="flex-1">Vidéo prête ✅</span>
+                                  <span className="flex-1">Vidéo prête✅</span>
                                   <button onClick={() => setNewEtape(p => ({ ...p, videoURL: '' }))}>
                                     <span className="material-symbols-outlined text-sm text-gray-400 hover:text-red-500">close</span>
                                   </button>
