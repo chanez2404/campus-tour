@@ -227,16 +227,6 @@ export default function StepVideo() {
         </div>
       )}
 
-      {/* sous-titre */}
-      {showControls && etape.description && (
-        <div className="fixed z-20 left-0 right-0 px-10 text-center pointer-events-none"
-          style={{ bottom: '220px' }}>
-          <p className="inline-block px-4 py-2 rounded-xl text-white text-sm border border-white/10"
-            style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}>
-            « {etape.description} »
-          </p>
-        </div>
-      )}
 
       {/* bottom content */}
       {showControls && (
