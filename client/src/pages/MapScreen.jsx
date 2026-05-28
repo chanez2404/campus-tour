@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import api from '../services/api'
@@ -50,7 +50,25 @@ function CentrerCarte({ position }) {
   }, [position])
   return null
 }
+function UserLocationTracker({ onPosition }) {
+  useMapEvents({
+    locationfound(e) {
+      onPosition([e.latlng.lat, e.latlng.lng])
+    }
+  })
+  return null
+}
 
+function AutoLocate() {
+  const map = useMapEvents({})
+
+  useEffect(() => {
+    map.locate({ watch: true, enableHighAccuracy: true })
+    return () => map.stopLocate()
+  }, [map])
+
+  return null
+}
 export default function MapScreen() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -59,6 +77,7 @@ export default function MapScreen() {
   const [etapeSelectionnee, setEtapeSelectionnee] = useState(null)
   const [vue, setVue] = useState('carte') // carte | liste
   const [centrer, setCentrer] = useState(null)
+  const [userPosition, setUserPosition] = useState(null)
 
   useEffect(() => {
     async function load() {
@@ -92,7 +111,7 @@ export default function MapScreen() {
 
       {/* header */}
       <header className="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm flex-shrink-0">
-        <div className="flex items-center justify-between px-5 h-16 max-w-7xl mx-auto w-full">
+        <div className="flex items-center justify-between gap-2 px-3 h-16 max-w-7xl mx-auto w-full">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate(-1)}
@@ -101,18 +120,22 @@ export default function MapScreen() {
             >
               <span className="material-symbols-outlined">arrow_back</span>
             </button>
-            <div>
-              <h1 className="font-semibold text-base" style={{ color: '#8B0000' }}>
-                {parcours?.titre || 'Carte'}
-              </h1>
-              <p className="text-xs text-secondary">
-                {etapesAvecGPS.length} point{etapesAvecGPS.length > 1 ? 's' : ''} sur la carte
-              </p>
-            </div>
+           <div className="min-w-0 flex-1">
+            <h1
+              className="font-semibold text-sm leading-tight line-clamp-2"
+              style={{ color: '#8B0000', maxWidth: '150px' }}
+            >
+              {parcours?.titre || 'Carte'}
+            </h1>
+
+            <p className="text-[11px] text-secondary whitespace-nowrap">
+              {etapesAvecGPS.length} point{etapesAvecGPS.length > 1 ? 's' : ''} sur la carte
+            </p>
+          </div>
           </div>
 
           {/* toggle carte/liste */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 flex-shrink-0">
             <button
               onClick={() => setVue('carte')}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all"
@@ -152,6 +175,8 @@ export default function MapScreen() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               attribution='&copy; OpenStreetMap'
             />
+            <AutoLocate />
+            <UserLocationTracker onPosition={setUserPosition} />
 
             {centrer && <CentrerCarte position={centrer} />}
 
@@ -177,6 +202,31 @@ export default function MapScreen() {
                 </Popup>
               </Marker>
             ))}
+            {userPosition && (
+                <>
+                  <Circle
+                    center={userPosition}
+                    radius={5}
+                    pathOptions={{
+                      color: '#1a73e8',
+                      fillColor: '#1a73e8',
+                      fillOpacity: 1,
+                      weight: 2
+                    }}
+                  />
+                  <Circle
+                    center={userPosition}
+                    radius={25}
+                    pathOptions={{
+                      color: '#1a73e8',
+                      fillColor: '#1a73e8',
+                      fillOpacity: 0.1,
+                      weight: 1,
+                      dashArray: '4'
+                    }}
+                  />
+                </>
+              )}
           </MapContainer>
 
           {/* card étape sélectionnée */}
@@ -211,7 +261,7 @@ export default function MapScreen() {
               </div>
             </div>
           )}
-
+          
           {/* pas de GPS */}
           {etapesAvecGPS.length === 0 && (
             <div className="absolute inset-0 flex items-center justify-center z-50 pointer-events-none">
